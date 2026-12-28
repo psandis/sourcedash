@@ -1,0 +1,18 @@
+{
+  "secretFile": { "severity": "critical", "title": "A file that usually holds secrets is in Git", "why": "Everyone who can read the repository can read it, also from its history.", "fix": "Look at what it holds. If it is a real secret, replace the secret, remove the file from Git and ignore it." },
+  "secretInCode": { "severity": "critical", "title": "{kind} written in the code", "why": "Lines: {lines}. Shown here only as {shown}. If it is real, everyone who can read the repository can use it, also from its history.", "fix": "Cancel it in the service and make a new one, then read it from the environment. Taking it out of the code is not enough." },
+  "manifestBroken": { "severity": "high", "title": "package.json is not valid JSON", "why": "Nothing can be installed or built.", "fix": "Correct the file." },
+  "vulnerable": { "severity": "high", "title": "{name} {version} has {count} known {word}{scope}", "why": "{summary} ({id})", "fix": "{advice}" },
+  "readmeMissing": { "severity": "high", "title": "No README", "why": "A new maintainer cannot tell what the project is or how to start it.", "fix": "Write what it does, how to install it and how to run it." },
+  "setupMissing": { "severity": "medium", "title": "The README does not tell how to start", "why": "It has no heading about installing, setting up or running.", "fix": "Add the commands that take a new computer to a running project." },
+  "testsMissing": { "severity": "medium", "title": "No tests", "why": "Nobody notices when a change breaks something.", "fix": "Start with one test for the most important thing the project does." },
+  "testsNotRun": { "severity": "medium", "title": "There are tests, but no test script in package.json", "why": "A new maintainer does not know how to run them.", "fix": "Add a test script." },
+  "lockMissing": { "severity": "medium", "title": "No lock file", "why": "Every install may bring other versions, and vulnerable libraries cannot be checked.", "fix": "Install once and commit the lock file." },
+  "licenceMissing": { "severity": "medium", "title": "No licence", "why": "Others have no permission to use or change the code.", "fix": "Add a LICENSE file, or say that the project is private." },
+  "envUnexplained": { "severity": "medium", "title": "Settings from the environment are not explained: {count}", "why": "The code reads {names}, but the README and the example files do not mention them.", "fix": "List them in .env.example or the README." },
+  "behind": { "severity": "low", "title": "Direct libraries a major version or more behind: {count}", "why": "{names}", "fix": "Read their notes and update them one at a time." },
+  "ciMissing": { "severity": "low", "title": "Nothing checks a change automatically", "why": "There is no workflow for GitHub Actions, GitLab or another service.", "fix": "Run the build and the tests on every push." },
+  "largeFiles": { "severity": "low", "title": "Files over {limit} MB: {count}", "why": "{names}", "fix": "Check that they belong in Git: pictures may, build results do not." },
+  "quiet": { "severity": "low", "title": "The last change is {days} days old", "why": "Nobody may be looking after the project.", "fix": "Ask who knows it before changing much." },
+  "uncommitted": { "severity": "low", "title": "Files with changes that are not committed: {count}", "why": "They exist on this computer only.", "fix": "Commit them or throw them away." }
+}

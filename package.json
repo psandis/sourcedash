@@ -1,39 +1,54 @@
 {
   "name": "sourcedash",
-  "version": "1.1.0",
-  "description": "Project handover scanner. Generate practical reports on what is present, what is missing, and what should be fixed first before a repo is easy to maintain.",
-  "main": "dist/cli.js",
+  "version": "2.0.0",
+  "description": "Shows what to fix first in a project that you take over: vulnerable libraries, keys left in the code, and faults found by the AI of your choice, each with a quote checked against the code.",
   "bin": {
     "sourcedash": "dist/cli.js"
   },
   "scripts": {
-    "dev": "tsx src/cli.ts",
+    "dev": "node src/cli.ts",
     "build": "tsc",
-    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "test": "node --test --test-timeout=30000 \"tests/*.test.ts\"",
     "prepublishOnly": "npm run build && npm test"
   },
   "files": [
     "dist",
-    "data/defaults.jsonc",
-    "README.md",
-    "LICENSE"
+    "data/settings.json",
+    "data/models.json",
+    "data/findings.json",
+    "data/messages.json",
+    "CHANGELOG.md"
   ],
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "handover",
+    "code-review",
+    "codebase-analysis",
+    "maintainability",
+    "vulnerability-scanner",
+    "secret-detection",
+    "cli",
+    "ai",
+    "llm",
+    "claude",
+    "openai",
+    "gemini",
+    "ollama"
+  ],
+  "author": "psandis",
   "license": "MIT",
   "type": "module",
-  "dependencies": {
-    "chalk": "^5.6.2",
-    "commander": "^14.0.3",
-    "fast-glob": "^3.3.3",
-    "fs-extra": "^11.3.5",
-    "simple-git": "^3.36.0"
-  },
   "devDependencies": {
-    "@types/fs-extra": "^11.0.4",
     "@types/node": "^25.9.1",
-    "tsx": "^4.22.3",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.7"
+    "typescript": "^6.0.3"
+  },
+  "homepage": "https://github.com/psandis/sourcedash#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/psandis/sourcedash.git"
+  },
+  "bugs": "https://github.com/psandis/sourcedash/issues",
+  "engines": {
+    "node": ">=22.18"
   }
 }

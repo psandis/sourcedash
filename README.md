@@ -2,154 +2,149 @@
 
 [![npm](https://img.shields.io/npm/v/sourcedash?style=flat-square)](https://www.npmjs.com/package/sourcedash)
 
-Project handover scanner. Generate a practical report on what is present, what is missing, and what should be fixed first before a repo is easy to maintain.
+Shows what to fix first in a project that you take over.
 
-`sourcedash` scans a local project path or a GitHub repository URL and writes timestamped Markdown and JSON reports to a local history store. It is built for the first maintenance question on an unfamiliar repo: what shape is this project actually in?
+`sourcedash` scans a folder or a GitHub repository and lists what to fix, the most serious first, with the file, the line and the fix. It checks libraries, keys left in the code, tests and documentation by itself. With `--ai`, a language model of your choice reads the code too, and only findings whose quote is found in the code are shown.
 
-## What It Does
+```
+CRITICAL GitHub token written in the code
+         src/client.js:2
+         Lines: 2. Shown here only as ghp_********. If it is real, everyone who can read the repository can use it, also from its history.
+         Fix: Cancel it in the service and make a new one, then read it from the environment. Taking it out of the code is not enough.
 
-- scans a local path or GitHub repository URL
-- checks for `package.json`, scripts, dependency counts, and whether the project is a CLI
-- checks `README.md` for install/setup, usage, environment, and license sections
-- detects missing project files such as `.env.example`, `Dockerfile`, Docker Compose, and GitHub Actions workflows
-- detects large committed files
-- calculates a config-driven readiness score with warnings and recommendations
-- stores every scan as a separate snapshot in `~/.sourcedash/scans`
+HIGH     npm start fails for this static export configuration
+         package.json:9
+         next.config.ts sets output: "export", and Next.js does not support next start with that setting.
+         Fix: Remove the start script or change it to serve the out/ directory.
 
-## Requirements
+Vulnerable libraries: 2
+CRITICAL next 16.0.1, update to 16.4.5 or newer
+CRITICAL cross-spawn 7.0.6, update to 7.1.1 or newer, used in development only
 
-- Node 22+
-- npm
+Since 2026-12-28 11:14: 2 new, 1 gone, 5 still there
+```
 
 ## Install
 
-```bash
-git clone https://github.com/psandis/sourcedash.git
-cd sourcedash
-npm install
-```
-
-## Quick Start
+Requires Node 22.18 or newer, and Git.
 
 ```bash
-npm run dev -- scan .
-npm run dev -- scan ../myproject
-npm run dev -- scan https://github.com/psandis/dietclaw
+npm install -g sourcedash
 ```
 
-## CLI
-
-All commands are currently run with `npm run dev -- <command>`.
-
-### Scan a local project
+## Use
 
 ```bash
-npm run dev -- scan .
+sourcedash scan .                                  # without AI
+sourcedash scan . --ai                             # a model reads the code too
+sourcedash scan . --ai openai                      # with the model that you name
+sourcedash scan https://github.com/owner/project   # a GitHub repository
+sourcedash scan . --offline                        # without asking about libraries
 ```
 
-```
-Scanning ....
+## Choose the AI
 
-Scan complete.
-Score: 70/100
+Do the setup of one row once, then scan.
 
-Warnings:
-  ! No README file found.
-  ! .env.example is missing.
+| AI | Setup | Scan |
+|---|---|---|
+| **Claude Code** | Install [Claude Code](https://claude.com/claude-code) and sign in | `sourcedash scan . --ai claude-code` |
+| **Claude** | [Make a key](https://platform.claude.com/settings/keys), then `sourcedash key claude` | `sourcedash scan . --ai claude` |
+| **OpenAI** | [Make a key](https://platform.openai.com/api-keys), then `sourcedash key openai` | `sourcedash scan . --ai openai` |
+| **Gemini** | [Make a key](https://aistudio.google.com/apikey), then `sourcedash key gemini` | `sourcedash scan . --ai gemini` |
+| **Grok** | [Make a key](https://console.x.ai), then `sourcedash key grok` | `sourcedash scan . --ai grok` |
+| **Ollama**, on your own computer | Start [Ollama](https://ollama.com), then `ollama pull <model>` | `sourcedash scan . --ai ollama/<model>` |
+| **Any other** | [Add your own](#add-your-own) | `sourcedash scan . --ai <name>` |
 
-Report written to /Users/you/.sourcedash/scans/local/sourcedash/2026-05-21T18-36-51
-```
+| Command | What it does |
+|---|---|
+| `sourcedash models` | shows which models are ready and what the others need |
+| `sourcedash use openai` | makes this the model of plain `--ai` |
+| `sourcedash key openai` | asks for a key and saves it |
+| `sourcedash add <name> <address> [model]` | adds a service or a server |
 
-### Scan a GitHub repository
+**Another model of the same service:** put its name after a slash. This works with `use` too.
 
 ```bash
-npm run dev -- scan https://github.com/psandis/dietclaw
+sourcedash scan . --ai claude-code/claude-sonnet-5-6
 ```
 
-```
-Cloning https://github.com/psandis/dietclaw...
-Clone complete. Scanning...
+**Keys** are saved in `~/.sourcedash/keys.env`, which only you can read. The variables `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and `XAI_API_KEY` are used if they are set. To remove a key, delete its line from the file.
 
-Scan complete.
-Score: 97/100
+**Models on your own computer** are used only when you name them, or choose them with `use`: they can take most of the memory. The room for the code is set in Ollama with `OLLAMA_CONTEXT_LENGTH`, for example 64000.
 
-Warnings:
-  ! 1 large file(s) found in the repository.
+### Add your own
 
-Report written to /Users/you/.sourcedash/scans/psandis/dietclaw/2026-05-21T17-26-59
-```
+Any service or server with the same interface as OpenAI can be added with a name, its base URL and a model:
 
-Notes:
-
-- GitHub repositories are cloned into a temporary folder inside the scan output directory
-- the temporary clone is removed automatically after the scan
-- each scan gets a new timestamped folder, nothing is overwritten
-
-## Configuration
-
-All scan behavior lives in `data/defaults.jsonc` — a JSONC file with inline comments explaining every option. No code changes needed to:
-
-- choose which output formats to write (`md`, `json`)
-- change the large file threshold
-- change how many large files to include in the report
-- change ignore patterns
-- change scoring deductions
-
-Current scoring deductions:
-
-- missing README: `20`
-- README missing install/setup section: `8`
-- missing test script: `8`
-- missing build script: `8`
-- missing `.env.example`: `10`
-- large files: `3` points each, capped at `15`
-
-CLI projects are not penalized for missing `.env.example`.
-
-## Storage
-
-All reports are stored locally in `~/.sourcedash/scans`.
-
-```text
-~/.sourcedash/
-  scans/
-    psandis/
-      dietclaw/
-        2025-05-21T17-26-59/
-          report.md
-          report.json
-    local/
-      sourcedash/
-        2025-05-21T18-36-51/
-          report.md
-          report.json
+```bash
+sourcedash add my-service https://api.example.com/v1 name-of-the-model
+sourcedash key my-service          # if it needs a key
+sourcedash scan . --ai my-service
 ```
 
-This keeps scan history over time and avoids overwriting previous results.
+A server on your own computer, such as LM Studio:
 
-## File Structure
-
-```text
-sourcedash/
-├── src/
-│   ├── cli.ts                     # CLI entry point
-│   ├── core/
-│   │   ├── config.ts              # config loading
-│   │   ├── store.ts               # report storage path resolution
-│   │   └── types.ts               # shared scan result types
-│   ├── reports/
-│   │   └── markdownReport.ts      # markdown report generator
-│   └── scanners/
-│       ├── fileScanner.ts         # file presence and large file checks
-│       ├── packageScanner.ts      # package.json analysis
-│       ├── projectScanner.ts      # scoring and scan orchestration
-│       └── readmeScanner.ts       # README section checks
-├── data/
-│   └── defaults.jsonc             # config-driven scan and scoring rules
-├── package.json
-├── tsconfig.json
-└── README.md
+```bash
+sourcedash add lmstudio http://localhost:1234/v1
+sourcedash scan . --ai lmstudio
 ```
+
+## What is checked
+
+| | From |
+|---|---|
+| Vulnerable libraries and the version that corrects them | [OSV.dev](https://osv.dev), by `package-lock.json`, `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Cargo.lock` and `requirements.txt` |
+| Direct npm libraries a major version or more behind | npm registry |
+| Keys and passwords in the code | their form: Anthropic, OpenAI, xAI, GitHub, GitLab, AWS, Google, Slack, Stripe, npm, Hugging Face, SendGrid, private keys, passwords in addresses and settings |
+| Files of secrets in Git, such as `.env` and `*.pem` | their names |
+| README, setup instructions, licence, tests, CI, lock file, `package.json` | the files |
+| Environment variables that are not documented | the code, the README and `.env.example` |
+| Large files, uncommitted changes, a year without changes | the files and Git |
+| Things that do not work as claimed, lost data, security faults, bugs | the model, with `--ai` |
+
+Not covered: `yarn.lock` and `bun.lock`, the history of Git, and whether a found key still works.
+
+## Privacy
+
+| | What is sent | To |
+|---|---|---|
+| `scan` | names and versions of libraries | osv.dev, registry.npmjs.org |
+| `scan --offline` | nothing | |
+| `--ai`, model on your own computer | nothing more | |
+| `--ai`, other models | the list of files and the text of the code | the service, shown before sending |
+
+- Keys and passwords are hidden when a file is read. The model, the report and the screen get only a mask, such as `ghp_********`. They are recognised by their form, so one in an unusual form is not hidden.
+- Files of secrets are not read or sent.
+- Files that Git ignores are left out, and links are not followed.
+- Nothing in the scanned project is run or installed.
+- A GitHub repository is fetched with your own Git to a temporary folder, which is removed after the scan.
+
+## Reports
+
+Each scan is saved in `~/.sourcedash/scans` as `report.md` and `report.json`. The next scan of the same project shows what is new, gone and still there. The findings of a model vary from scan to scan: one that is not repeated while its code is unchanged is listed separately, not as gone.
+
+## Settings
+
+The commands save your choices in `~/.sourcedash/settings.json`:
+
+```json
+{
+  "start": "my-service",
+  "maxCharacters": 200000,
+  "models": {
+    "my-service": { "url": "https://api.example.com/v1", "name": "name-of-the-model", "keyVariable": "MY_SERVICE_API_KEY" }
+  }
+}
+```
+
+| | |
+|---|---|
+| `start` | the model of plain `--ai` |
+| `maxCharacters` | how much code a model gets at most. Files that do not fit are listed in the report |
+| `models` | your own services, and changes to the ready ones |
+
+The rules, texts and instructions are in [data](data).
 
 ## Development
 
@@ -157,8 +152,24 @@ sourcedash/
 git clone https://github.com/psandis/sourcedash.git
 cd sourcedash
 npm install
-npm run build
+npm test
 npm run dev -- scan .
+npm run build
+```
+
+```text
+src/
+  cli.ts      the commands
+  ask.ts      asks for a key without showing it
+  scan.ts     one scan from start to end
+  config/     settings and keys
+  source/     opens a folder or a repository, reads files, hides keys
+  checks/     the checks made without AI
+  model/      the models and choosing one
+  review/     what a model is sent, and the check of its quotes
+  history/    saves scans and compares them
+  report/     terminal and Markdown
+data/         rules, models, texts
 ```
 
 ## Related
